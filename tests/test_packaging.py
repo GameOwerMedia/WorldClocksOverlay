@@ -1,12 +1,9 @@
-import os
 import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
 
-import app
+from worldclocks.autostart import AUTOSTART_RUN_KEY, AUTOSTART_RUN_VALUE
 
 ROOT = Path(__file__).resolve().parents[1]
 PYINSTALLER_LINE = (
@@ -35,26 +32,38 @@ def test_batch_scripts_start_in_their_own_directory_and_share_the_build_command(
         assert "copy /Y config.json dist\\config.json" not in text
 
 
-def test_uninstall_removes_the_same_run_value_the_app_writes():
+def test_uninstall_removes_the_run_value_and_keeps_config():
     text = _bat("uninstall.bat")
     assert "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" in text
-    assert app.AUTOSTART_RUN_KEY == r"Software\Microsoft\Windows\CurrentVersion\Run"
-    assert f'/v "{app.AUTOSTART_RUN_VALUE}"' in text
+    assert AUTOSTART_RUN_KEY == r"Software\Microsoft\Windows\CurrentVersion\Run"
+    assert f'/v "{AUTOSTART_RUN_VALUE}"' in text
     assert "reg delete" in text
+    assert "rmdir /S /Q dist" not in text
+    assert "del /F /Q config.json" not in text.lower()
+    assert "config.json" in text
+    assert "kept" in text.lower() or "keep" in text.lower()
 
 
 def test_readme_relative_paths_exist():
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
-    targets = re.findall(r'\]\(([^)]+)\)', text)
-    targets += re.findall(r'(?:src|href)="([^"]+)"', text)
-    for target in targets:
-        if target.startswith(("http://", "https://", "mailto:", "#")):
-            continue
-        assert (ROOT / target).exists(), target
+    for name in ("README.md", "README.pl.md"):
+        text = (ROOT / name).read_text(encoding="utf-8")
+        targets = re.findall(r"\]\(([^)]+)\)", text)
+        targets += re.findall(r'(?:src|href)="([^"]+)"', text)
+        for target in targets:
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            path = target.split("#", 1)[0]
+            if not path:
+                continue
+            assert (ROOT / path).exists(), f"{name} -> {target}"
 
 
 def test_pyinstaller_collects_tzdata_for_a_machine_without_system_zoneinfo(tmp_path):
     pytest.importorskip("PyInstaller")
+    import os
+    import subprocess
+    import sys
+
     script = tmp_path / "tiny_zone.py"
     script.write_text(
         "from zoneinfo import ZoneInfo\nprint(ZoneInfo('America/New_York').key)\n",

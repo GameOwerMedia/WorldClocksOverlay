@@ -16,9 +16,8 @@ if not errorlevel 1 (
     echo No autostart entry found.
 )
 
-if exist dist (
-    rmdir /S /Q dist >nul 2>nul
-    echo Build output removed.
+if exist "dist\WorldClockOverlay.exe" (
+    del /F /Q "dist\WorldClockOverlay.exe" >nul 2>nul
 )
 
 if exist build (
@@ -29,6 +28,17 @@ if exist *.spec (
     del /F /Q *.spec >nul 2>nul
 )
 
+rem PyInstaller also leaves unpacked files under dist. Delete those, and keep
+rem dist\config.json and the source config.json. Both hold the user's clocks.
+if exist dist (
+    for %%F in (dist\*) do (
+        if /I not "%%~nxF"=="config.json" del /F /Q "%%F" >nul 2>nul
+    )
+    for /D %%D in (dist\*) do rmdir /S /Q "%%D" >nul 2>nul
+)
+
 echo.
-echo Cleanup complete.
+echo Cleanup complete. Your configuration was kept:
+echo   config.json
+echo   dist\config.json
 pause

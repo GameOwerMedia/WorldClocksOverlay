@@ -7,14 +7,31 @@
     "opacity": 0.82,
     "always_on_top": true,
     "snap_bottom_right": true,
-    "scale": 1.0
+    "scale": 1.0,
+    "click_through": false,
+    "lock_position": false
   },
   "display": {
     "show_seconds": false,
+    "show_date": false,
+    "show_utc_offset": false,
+    "show_difference": false,
+    "show_day_night": false,
+    "show_dst_notice": true,
     "use_24h": true,
+    "font_family": "Segoe UI",
     "font_size_city": 11,
     "font_size_time": 20,
-    "theme": "black"
+    "theme": "black",
+    "custom_background": "#141414",
+    "custom_text": "#FFFFFF"
+  },
+  "hotkey": {
+    "enabled": false,
+    "sequence": "Ctrl+Alt+W"
+  },
+  "updates": {
+    "check": false
   },
   "cities": [
     {
@@ -1474,7 +1491,7 @@
       "placement": "off"
     },
     {
-      "label": "Sao Paulo",
+      "label": "São Paulo",
       "timezone": "America/Sao_Paulo",
       "enabled": false,
       "window": {

@@ -1,0 +1,37 @@
+---
+name: Bug
+description: A clock, the tray, startup, or the configuration misbehaved
+title: "[Bug] "
+labels: []
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, and what the clocks did instead.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The relevant lines from worldclocks.log next to the program. Remove paths you do not want to share.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.2.0, executable or python app.py"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - "Windows 10"
+        - "Windows 11"
+        - "Other"
+    validations:
+      required: true
