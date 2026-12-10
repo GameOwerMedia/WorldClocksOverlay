@@ -36,18 +36,23 @@ def resolved_family(requested: str) -> str:
         return cached
     installed = set(QFontDatabase.families())
     chosen = ""
-    for name in (requested, "Segoe UI", "DejaVu Sans", "Helvetica", "Arial", "Sans Serif"):
+    for name in (requested, "Segoe UI", "DejaVu Sans", "Helvetica Neue", "Helvetica", "Arial", "Noto Sans", "Ubuntu"):
         if name and name in installed:
             chosen = name
             break
-    if not chosen:
-        chosen = QFont().defaultFamily() or "Sans Serif"
+    # An empty result means "use Qt's default". Naming a generic family such as
+    # "Sans Serif" makes macOS log a missing-font warning.
     _family_cache[requested] = chosen
     return chosen
 
 
 def make_font(family: str, size: int) -> QFont:
-    return QFont(resolved_family(family), size)
+    chosen = resolved_family(family)
+    if not chosen:
+        font = QFont()
+        font.setPointSize(size)
+        return font
+    return QFont(chosen, size)
 
 
 class _ReorderHandle(QLabel):

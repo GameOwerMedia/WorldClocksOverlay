@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Showing the clocks does not call `raise()` on the offscreen platform, which only warned and did not restack.
 - A missing time zone keeps the `TZ ERR` text after the card refits its font.
 - A move past the platform's coordinate limit is clamped before Qt applies it, so Windows does not warn and leave the window at 32767.
-- When Segoe UI is not installed, the card uses another installed family instead of asking Qt for the missing one.
+- When Segoe UI is not installed, the card uses another installed family. If none of the known families exist, it keeps Qt's default instead of naming a generic family such as `Sans Serif`.
 - Settings and the city list use the same 8px spacing as the cards, and they have a minimum size so the form cannot collapse.
 
 ### Added
