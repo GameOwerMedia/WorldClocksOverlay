@@ -102,6 +102,28 @@ class OverlayWindow(QWidget):
     def current_screen_rect(self) -> ScreenRect:
         return screen_rect_from_qrect(self.current_screen_geometry())
 
+    def move(self, *args):  # noqa: N802
+        """Clamp before the platform sees the point.
+
+        Windows warns and refuses a move past its coordinate limit (about
+        32767). Clamping here keeps that move on a reported screen.
+        """
+        if len(args) == 1:
+            x, y = int(args[0].x()), int(args[0].y())
+        else:
+            x, y = int(args[0]), int(args[1])
+        x, y = clamp_position(x, y, max(1, self.width()), max(1, self.height()), qt_screens())
+        super().move(x, y)
+
+    def setGeometry(self, *args):  # noqa: N802
+        if len(args) == 1:
+            rect = args[0]
+            x, y, width, height = int(rect.x()), int(rect.y()), int(rect.width()), int(rect.height())
+        else:
+            x, y, width, height = (int(args[0]), int(args[1]), int(args[2]), int(args[3]))
+        x, y = clamp_position(x, y, max(1, width), max(1, height), qt_screens())
+        super().setGeometry(x, y, width, height)
+
     def clamp_into_view(self, save_state: bool = False) -> None:
         screens = qt_screens()
         x, y = clamp_position(self.x(), self.y(), self.width(), self.height(), screens)

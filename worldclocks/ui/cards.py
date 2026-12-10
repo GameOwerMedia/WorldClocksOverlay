@@ -6,7 +6,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QFont, QFontMetrics
+from PySide6.QtGui import QFont, QFontDatabase, QFontMetrics
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout
 
 from worldclocks.cities import display_label
@@ -21,6 +21,33 @@ from worldclocks.timefmt import (
     is_daytime,
     sample_time_text,
 )
+
+_family_cache: dict[str, str] = {}
+
+
+def resolved_family(requested: str) -> str:
+    """Use the requested family only when the machine actually has it.
+
+    Asking Qt for a missing family (Segoe UI on macOS and Linux) makes it log
+    a warning while it builds aliases.
+    """
+    cached = _family_cache.get(requested)
+    if cached is not None:
+        return cached
+    installed = set(QFontDatabase.families())
+    chosen = ""
+    for name in (requested, "Segoe UI", "DejaVu Sans", "Helvetica", "Arial", "Sans Serif"):
+        if name and name in installed:
+            chosen = name
+            break
+    if not chosen:
+        chosen = QFont().defaultFamily() or "Sans Serif"
+    _family_cache[requested] = chosen
+    return chosen
+
+
+def make_font(family: str, size: int) -> QFont:
+    return QFont(resolved_family(family), size)
 
 
 class _ReorderHandle(QLabel):
@@ -124,7 +151,7 @@ class TimeCard(QFrame):
     def _fit_font_size(self, text: str, target_height: int, target_width: int, base_size: int, min_size: int) -> int:
         size = max(min_size, base_size)
         while size > min_size:
-            font = QFont(self.font_family(), size)
+            font = make_font(self.font_family(), size)
             font.setBold(True)
             metrics = QFontMetrics(font)
             if metrics.horizontalAdvance(text) <= target_width and metrics.height() <= target_height:
@@ -155,13 +182,13 @@ class TimeCard(QFrame):
             MIN_TIME_FONT_SIZE,
         )
 
-        city_font = QFont(self.font_family(), city_size)
+        city_font = make_font(self.font_family(), city_size)
         city_font.setBold(True)
         self.city_label_widget.setFont(city_font)
-        time_font = QFont(self.font_family(), time_size)
+        time_font = make_font(self.font_family(), time_size)
         time_font.setBold(True)
         self.time_label_widget.setFont(time_font)
-        meta_font = QFont(self.font_family(), max(MIN_CITY_FONT_SIZE, city_size - 1))
+        meta_font = make_font(self.font_family(), max(MIN_CITY_FONT_SIZE, city_size - 1))
         self.meta_label_widget.setFont(meta_font)
         self._elide(self.city_label_widget, self._full_city)
         self._elide(self.time_label_widget, self._full_time)
@@ -278,9 +305,9 @@ def measure_card_size(label: str, display_cfg: dict, scale: float) -> tuple[int,
     family = display_cfg.get("font_family", "Segoe UI")
     if not isinstance(family, str) or not family.strip():
         family = "Segoe UI"
-    city_font = QFont(family, MIN_CITY_FONT_SIZE)
+    city_font = make_font(family, MIN_CITY_FONT_SIZE)
     city_font.setBold(True)
-    time_font = QFont(family, MIN_TIME_FONT_SIZE)
+    time_font = make_font(family, MIN_TIME_FONT_SIZE)
     time_font.setBold(True)
     city_metrics = QFontMetrics(city_font)
     time_metrics = QFontMetrics(time_font)

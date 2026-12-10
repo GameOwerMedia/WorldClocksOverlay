@@ -1,7 +1,12 @@
 import logging
 import os
+import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Qt 6 looks for fonts inside the PySide6 package. The Windows wheel does not
+# ship that folder, and the runner warning is not an application fault.
+if sys.platform == "win32":
+    os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"))
 
 import pytest
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
