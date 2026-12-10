@@ -88,7 +88,13 @@ def test_pyinstaller_collects_tzdata_for_a_machine_without_system_zoneinfo(tmp_p
         check=False,
     )
     assert build.returncode == 0, build.stderr[-2000:]
+    # Windows onefile builds are named tiny_zone.exe. The archive reader
+    # needs that file; opening the unsuffixed path fails before the tzdata check.
     binary = tmp_path / "dist" / "tiny_zone"
+    if sys.platform == "win32":
+        binary = binary.with_suffix(".exe")
+    built = list((tmp_path / "dist").glob("*")) if (tmp_path / "dist").is_dir() else []
+    assert binary.is_file(), f"missing {binary.name}; dist contains {built}"
     from PyInstaller.archive.readers import CArchiveReader
 
     names = CArchiveReader(str(binary)).toc
