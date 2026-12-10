@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resize works from every edge and every corner, and it stops at the card minimum and at the screen.
 - A bar with more clocks than fit scrolls sideways instead of overlapping the cards. Labels elide when the card is narrower than the text.
 - Showing the clocks does not call `raise()` on the offscreen platform, which only warned and did not restack.
+- A missing time zone keeps the `TZ ERR` text after the card refits its font.
+- Settings and the city list use the same 8px spacing as the cards, and they have a minimum size so the form cannot collapse.
 
 ### Added
 

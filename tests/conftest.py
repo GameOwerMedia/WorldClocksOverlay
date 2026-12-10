@@ -1,8 +1,45 @@
+import logging
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import QtMsgType, qInstallMessageHandler
+
+
+@pytest.fixture(autouse=True)
+def _fail_on_qt_warnings_and_log_errors(request):
+    """Any Qt warning fails the test. GUI tests also fail on a worldclocks error.
+
+    Offscreen and minimal plugins log "This plugin does not support …" for
+    raise() and size hints. Those lines are the platform, not an app fault.
+    Config tests log an error on purpose when a file is unreadable.
+    """
+    warnings: list[str] = []
+
+    def handler(mode, _context, message):
+        text = str(message)
+        if "This plugin does not support" in text:
+            return
+        if mode in {QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg}:
+            warnings.append(text)
+
+    previous = qInstallMessageHandler(handler)
+    records: list[logging.LogRecord] = []
+
+    class _Catch(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            if record.levelno >= logging.ERROR and record.name.startswith("worldclocks"):
+                records.append(record)
+
+    catch = _Catch()
+    logging.getLogger("worldclocks").addHandler(catch)
+    yield
+    logging.getLogger("worldclocks").removeHandler(catch)
+    qInstallMessageHandler(previous)
+    assert warnings == [], warnings
+    if request.module.__name__.startswith("tests.test_gui"):
+        assert records == [], [record.getMessage() for record in records]
 
 
 @pytest.fixture(autouse=True)

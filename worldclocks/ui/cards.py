@@ -179,13 +179,17 @@ class TimeCard(QFrame):
             self._apply_meta(now, timezone_name)
             self.setToolTip(self._tooltip(now, timezone_name))
         except ZoneInfoNotFoundError:
-            self.current_time_text = "TZ ERR"
-            self.time_label_widget.setText(self.current_time_text)
-            self.meta_label_widget.hide()
+            self._show_time_error("TZ ERR")
         except (TypeError, ValueError, OSError, OverflowError):
-            self.current_time_text = "ERR"
-            self.time_label_widget.setText(self.current_time_text)
-            self.meta_label_widget.hide()
+            self._show_time_error("ERR")
+
+    def _show_time_error(self, text: str) -> None:
+        self.current_time_text = text
+        self._full_time = text
+        self._full_meta = ""
+        self.time_label_widget.setText(text)
+        self.meta_label_widget.clear()
+        self.meta_label_widget.hide()
 
     def _apply_city_marker(self, now: datetime) -> None:
         label = display_label(self.city).upper()

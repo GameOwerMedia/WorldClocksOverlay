@@ -93,7 +93,7 @@ The full field list is [docs/configuration.md](docs/configuration.md). Defaults 
 
 ## Evaluation
 
-The automated suite checks behavior that the sections above state: locale-independent 12-hour text, the 105 shipped zone names, search folding, coercion of invalid numbers, recovery of a truncated file, snap and off-screen placement, the city dialog, the tray menu parent, resize from every edge, and a one-file build that contains `tzdata`. `tests/test_gui_exhaustive.py` fails the test if Qt logs a warning or the app logs an error, and it writes a `grab()` of each window state.
+The automated suite checks behavior that the sections above state: locale-independent 12-hour text, the 105 shipped zone names, search folding, coercion of invalid numbers, recovery of a truncated file, snap and off-screen placement, the city dialog, the tray menu parent, resize from every edge, and a one-file build that contains `tzdata`. `tests/test_gui_exhaustive.py` and `tests/test_gui_windows.py` fail the test if Qt logs a warning or the app logs an error, and they write a `grab()` of each window state. The same Qt-warning rule applies to the rest of the suite.
 
 Reproduce the suite from a checkout, after `python -m pip install -r requirements-dev.txt`:
 

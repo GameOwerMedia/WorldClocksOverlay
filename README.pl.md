@@ -93,7 +93,7 @@ Pełna lista pól: [docs/configuration.md](docs/configuration.md).
 
 ## Ocena
 
-Zestaw testów sprawdza zachowania opisane wyżej: tekst 12-godzinny niezależny od regionu, 105 nazw stref z pliku, składanie znaków w wyszukiwaniu, poprawianie złych liczb, odzyskanie uciętego pliku, przypięcie do rogu i pozycję poza ekranem, okno miast, rodzica menu zasobnika, zmianę rozmiaru z każdej krawędzi oraz build jednego pliku zawierający `tzdata`. `tests/test_gui_exhaustive.py` kończy test błędem, gdy Qt zapisze ostrzeżenie albo aplikacja zapisze błąd, i robi `grab()` każdego stanu okna.
+Zestaw testów sprawdza zachowania opisane wyżej: tekst 12-godzinny niezależny od regionu, 105 nazw stref z pliku, składanie znaków w wyszukiwaniu, poprawianie złych liczb, odzyskanie uciętego pliku, przypięcie do rogu i pozycję poza ekranem, okno miast, rodzica menu zasobnika, zmianę rozmiaru z każdej krawędzi oraz build jednego pliku zawierający `tzdata`. `tests/test_gui_exhaustive.py` i `tests/test_gui_windows.py` kończą test błędem, gdy Qt zapisze ostrzeżenie albo aplikacja zapisze błąd, i robią `grab()` każdego stanu okna. Ta sama reguła ostrzeżeń Qt dotyczy reszty zestawu.
 
 Po `python -m pip install -r requirements-dev.txt`:
 

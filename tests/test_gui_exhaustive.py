@@ -1,19 +1,18 @@
 """Window, dialog, and tray behavior.
 
-Qt warnings and error-level log records fail the test. Screenshots are
-written with ``grab()`` for the CI artifact.
+Qt warnings and error-level log records fail every test (see ``conftest``).
+Screenshots are written with ``grab()`` for the CI artifact.
 """
 
 from __future__ import annotations
 
-import logging
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, Qt, QtMsgType, qInstallMessageHandler
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QDialog
 
@@ -37,36 +36,6 @@ def _shot(widget, name: str) -> None:
 
 def _press(window, local_x, local_y):
     return _mouse(QEvent.Type.MouseButtonPress, local_x, local_y, window.x() + local_x, window.y() + local_y)
-
-
-@pytest.fixture(autouse=True)
-def _fail_on_qt_warnings_and_log_errors():
-    warnings: list[str] = []
-
-    def handler(mode, _context, message):
-        text = str(message)
-        # Offscreen and minimal plugins log these for raise() and size hints. They are not app faults.
-        if "This plugin does not support" in text:
-            return
-        if mode in {QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg}:
-            warnings.append(text)
-
-    previous = qInstallMessageHandler(handler)
-    records: list[logging.LogRecord] = []
-
-    class _Catch(logging.Handler):
-        def emit(self, record: logging.LogRecord) -> None:
-            if record.levelno >= logging.ERROR:
-                records.append(record)
-
-    catch = _Catch()
-    logger = logging.getLogger("worldclocks")
-    logger.addHandler(catch)
-    yield
-    logger.removeHandler(catch)
-    qInstallMessageHandler(previous)
-    assert warnings == [], warnings
-    assert records == [], [record.getMessage() for record in records]
 
 
 def _cities(count: int, placement: str = "line"):
@@ -187,6 +156,9 @@ def test_cards_do_not_overlap_at_small_and_large_sizes(qapp, tmp_path, monkeypat
             assert left.right() <= right.left() + 1
         for card in window.cards:
             assert card.city_label_widget.text()
+            assert card.time_label_widget.text()
+            assert card.city_label_widget.geometry().right() <= card.width() + 1
+            assert card.time_label_widget.geometry().bottom() <= card.height() + 1
             assert card.geometry().width() >= card.minimumWidth() - 1
         _shot(window, f"bar-{count}-clocks")
         window.resize(window.minimumWidth(), window.minimumHeight())
