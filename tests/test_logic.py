@@ -418,6 +418,17 @@ def test_unexpected_errors_are_appended_to_the_log(tmp_path, monkeypatch):
     assert "startup failed" in text
 
 
+def test_socket_name_stays_short_enough_for_macos():
+    from worldclocks.instance import socket_name
+
+    assert socket_name("WorldClockOverlay") == "WorldClockOverlay"
+    long_name = "WorldClockOverlay-test-" + ("a" * 32)
+    short = socket_name(long_name)
+    assert short.startswith("wco-")
+    assert len(short) <= 24
+    assert socket_name(long_name) == short
+
+
 def test_tick_interval_never_collapses_to_zero():
     for second in range(60):
         for micro in (0, 1, 500_000, 999_000):
