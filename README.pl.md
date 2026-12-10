@@ -1,44 +1,38 @@
 <p align="center">
-  <img src="docs/screenshots/line-window.png" alt="World Clock Overlay: Tokio, Londyn i Nowy Jork na półprzezroczystym pasku" width="720">
+  <img src="assets/hero.svg" alt="Trzy karty zegara: Tokio 14:05, Londyn 05:05, Nowy Jork 00:05" width="720">
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="Licencja: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/os-Windows-0078d4.svg">
-  <img alt="Python 3.11 lub nowszy" src="https://img.shields.io/badge/python-%E2%89%A53.11-3776ab.svg">
-  <img alt="PySide6" src="https://img.shields.io/badge/UI-PySide6-41cd52.svg">
-  <img alt="Domyślnie bez sieci" src="https://img.shields.io/badge/network-off%20by%20default-brightgreen.svg">
+  <a href="https://github.com/GameOwerMedia/WorldClocksOverlay/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/GameOwerMedia/WorldClocksOverlay/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.11 i 3.12" src="https://img.shields.io/badge/python-3.11%20%7C%203.12-3776ab.svg">
 </p>
 
-**World Clock Overlay** to przezroczysty, bezramkowy pasek zegarów zawsze na wierzchu, przeznaczony dla Windows. Każde miasto może być na wspólnym pasku, w osobnym oknie albo wyłączone. Pozycje, rozmiary i lista miast zostają w pliku `config.json` obok programu.
+World Clock Overlay to bezramkowe, półprzezroczyste okno z czasem cywilnym w wybranych miastach.
 
-Program ma się wyłożyć łagodnie. Uszkodzona albo ucięta konfiguracja jest naprawiana, okna zostają na podłączonym monitorze, a sieć jest używana tylko wtedy, gdy sam o to poprosisz.
+English: [README.md](README.md).
 
-> English: [README.md](README.md)
+## Streszczenie
 
-## Możliwości
+Osoby pracujące w kilku strefach czasowych otwierają przeglądarkę, telefon albo kalendarz Windows. Ten program rysuje wybrane miasta na jednym pasku, w osobnych oknach albo w obu układach naraz i zapisuje ten wybór w pliku JSON obok pliku wykonywalnego. Godziny pochodzą z bazy IANA dołączonej do procesu. Okno zostaje nad innymi oknami zwykłą flagą systemową. Program nie łączy się z siecią, dopóki użytkownik nie włączy sprawdzenia wydania.
 
-- Jeden poziomy pasek, osobne okna albo oba naraz. Wyłączenie wszystkich miast jest zapamiętywane; ikona w zasobniku zostaje.
-- Wyszukiwanie po 105 miastach. Pomija znaki diakrytyczne i typowe aliasy: `sao` znajduje São Paulo, a `warszawa` znajduje Warsaw.
-- Przeciąganie, skalowanie kółkiem, zmiana rozmiaru z narożnika. Kolejność na pasku zmienisz uchwytem karty.
-- Własna nazwa miasta, czas 12- lub 24-godzinny, sekundy, data, przesunięcie UTC, różnica względem czasu lokalnego, znacznik dnia i nocy oraz krótka informacja o zbliżającej się zmianie czasu.
-- Motyw ciemny, jasny i własny, z przezroczystością i czcionką.
-- Blokada pozycji oraz tryb click-through, dostępny tylko gdy jest ikona w zasobniku.
-- Opcjonalne **Start with Windows**, jedna kopia programu oraz opcjonalny globalny skrót pokaż/ukryj w Windows (domyślnie `Ctrl+Alt+W`, wyłączony dopóki go nie włączysz).
-- Eksport i import `config.json`. Opcjonalne sprawdzanie wersji, domyślnie wyłączone.
-- Strefy czasowe w całości lokalnie: `zoneinfo` i dołączony pakiet `tzdata`.
+## Metoda
 
-<img src="docs/screenshots/floating-clock.png" alt="Osobne okno Warszawy z datą, przesunięciem UTC i różnicą względem czasu lokalnego" width="280">
+`app.py` uruchamia `worldclocks`. Jeden menedżer trzyma konfigurację, jeden timer, pasek, osobne okna miast i ikonę zasobnika. Widoczne miasto to karta. Timer czeka do następnej sekundy, gdy sekundy są włączone, a w przeciwnym razie do następnej minuty. Pozycje są zapisywane z krótkim opóźnieniem: plik tymczasowy w tym samym katalogu zastępuje `config.json`. Pozycja, która nie przecina żadnego podłączonego monitora, jest przenoszona na najbliższy. Osobne zegary układają się kaskadą wewnątrz tego monitora i zawijają, więc indeks miasta na pełnej liście nie wypycha go poza ekran.
 
-## Instalacja
+<p align="center">
+  <img src="assets/architecture.svg" alt="Schemat: app.py woła worldclocks, które czyta config.json i steruje zegarami, oknami, zasobnikiem, opcjonalnym kluczem Run i opcjonalnym sprawdzeniem wydania" width="720">
+</p>
 
-Windows oraz Python 3.11 lub nowszy. Do środowiska wirtualnego używany jest program `py`.
+Rysunek 1. Składniki tego pakietu. Sprawdzenie wydania nie startuje, dopóki `updates.check` nie jest prawdziwe albo użytkownik nie naciśnie **Check for updates now**.
 
-### Wydanie
+Zawsze na wierzchu to `WindowStaysOnTopHint`. Okna nie wołają `raise()` po utracie aktywności, bo zasłaniało to ich własne menu. **Start with Windows** zapisuje jedną wartość `REG_SZ`, `WorldClockOverlay`, w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, w 64-bitowym widoku rejestru. Globalny skrót, domyślnie wyłączony, używa `RegisterHotKey` i wymaga Ctrl albo Alt. Hak klawiatury niskiego poziomu nie jest instalowany.
 
-Gdy na [stronie wydań](https://github.com/GameOwerMedia/WorldClocksOverlay/releases) pojawi się paczka, pobierz `WorldClockOverlay.exe` oraz `config.json` i trzymaj je w jednym folderze. Program czyta i zapisuje `config.json` obok pliku wykonywalnego. Python nie jest wtedy potrzebny.
+## Użycie
 
-### Ze źródeł
+Do startu ze źródeł potrzebny jest Windows albo inny system z Qt oraz Python 3.11 lub 3.12. Ciągła integracja uruchamia zestaw na obu wersjach. Patrz [Ocena](#ocena).
+
+### Instalacja z kopii repozytorium
 
 ```bat
 git clone https://github.com/GameOwerMedia/WorldClocksOverlay
@@ -46,179 +40,131 @@ cd WorldClocksOverlay
 install.bat
 ```
 
-`install.bat` tworzy `.venv`, instaluje PySide6, tzdata i PyInstaller oraz buduje jeden plik wykonywalny bez konsoli. Do pliku trafia `tzdata`, bo Windows nie ma systemowej bazy stref. Domyślny `config.json` jest kopiowany obok programu tylko wtedy, gdy tego pliku jeszcze nie ma:
+`install.bat` tworzy `.venv`, instaluje wersje z `requirements.txt`, instaluje PyInstaller 6.22.3 i buduje jeden plik wykonywalny bez konsoli. Build dołącza pakiet `tzdata`, bo Windows nie ma systemowej bazy stref. Domyślny `config.json` jest kopiowany obok programu tylko wtedy, gdy tego pliku nie ma:
 
 ```text
 dist\WorldClockOverlay.exe
 dist\config.json
 ```
 
-Kolejna kompilacja nie nadpisuje istniejącego `dist\config.json`. Ze źródeł, bez budowania: `run_dev.bat` albo `python app.py`.
+Kolejny build nie nadpisuje istniejącego `dist\config.json`. Bez budowania: `run_dev.bat` albo `python app.py`.
 
-## Szybki start
+Oznaczonego pliku do pobrania jeszcze nie ma. Gdy pojawi się na [stronie wydań](https://github.com/GameOwerMedia/WorldClocksOverlay/releases), trzymaj `WorldClockOverlay.exe` i `config.json` w jednym folderze.
 
-1. Uruchom `dist\WorldClockOverlay.exe`. Dostarczona konfiguracja pokazuje Tokio, Londyn i Nowy Jork na pasku, w prawym dolnym rogu, dopóki go nie przesuniesz. Konfiguracja, która nie ma jeszcze żadnego `placement`, włącza miasto zgodne ze strefą systemu.
-2. Kliknij zegar albo ikonę zasobnika prawym przyciskiem i wybierz **Add or remove clocks...**. Ustaw **Off**, **Line window** albo **Separate window**, potem **Apply**. Apply zamyka listę.
-3. Przeciągnij zegary tam, gdzie mają zostać. Zapis dzieje się sam.
+### Szybki start
+
+1. Uruchom `dist\WorldClockOverlay.exe`. Plik z repozytorium pokazuje Tokio, Londyn i Nowy Jork na pasku, w prawym dolnym rogu, dopóki paska nie przesuniesz. Plik bez żadnego `placement` włącza miasto zgodne ze strefą systemu.
+2. Prawy przycisk na zegarze albo na ikonie zasobnika, **Add or remove clocks...**. Ustaw **Off**, **Line window** albo **Separate window**, potem **Apply**. Apply zamyka listę.
+3. Przeciągnij okna. Plik zapisuje się sam.
 4. **Settings...** obejmuje motyw, przezroczystość, czcionkę, dodatkowy tekst, blokadę, click-through, skrót oraz import i eksport.
-5. Opcjonalnie włącz **Start with Windows** w menu zasobnika.
-
-## Sterowanie
 
 | Wejście | Działanie |
 |---|---|
-| Lewy przycisk i przeciąganie | Przesuwa okno, o ile pozycja nie jest zablokowana |
+| Przeciąganie | Przesuwa, o ile pozycja nie jest zablokowana |
 | Kółko myszy | Skaluje, o ile pozycja nie jest zablokowana |
 | Uchwyt w narożniku | Zmienia rozmiar, o ile pozycja nie jest zablokowana |
-| Uchwyt karty (⋮⋮) na pasku | Przeciągnięcie w bok zmienia kolejność |
+| Uchwyt karty na pasku | Zmienia kolejność |
 | Prawy przycisk | Menu |
 | Klik ikony zasobnika | Pokazuje albo ukrywa wszystkie zegary |
-| Prawy przycisk na ikonie | Pokaż, ukryj, miasta, ustawienia, click-through, blokada, autostart, wyjście |
 
-Zamknięcie osobnego zegara wyłącza to miasto. Zamknięcie paska ukrywa go, gdy zasobnik jest dostępny. Gdy zasobnika nie ma, zamknięcie paska kończy program, żeby nie został proces bez wyjścia.
+Zamknięcie osobnego zegara wyłącza to miasto. Zamknięcie paska ukrywa go, gdy zasobnik jest dostępny. Gdy zasobnika nie ma, zamknięcie paska kończy program.
 
-## Ustawienia
+### Konfiguracja
 
-| Ustawienie | Domyślnie | Znaczenie |
-|---|---|---|
-| Motyw | ciemny (`black`) | `black` lub `dark`, `white` lub `light`, albo `custom` |
-| Własne kolory | `#141414` / `#FFFFFF` | Tło i tekst motywu custom |
-| Przezroczystość | `0.82` | Od 0.20 do 1 |
-| Czcionka i rozmiary | Segoe UI, 11 i 20 | Rodzina oraz rozmiar nazwy i godziny |
-| Zegar 24-godzinny | włączony | Wyłączenie daje zegar 12-godzinny z AM/PM, niezależnie od formatu regionu Windows |
-| Sekundy | wyłączone | Bez sekund odświeżenie jest na kolejnej minucie, nie co sekundę |
-| Data, UTC, różnica | wyłączone | Dodatkowa linia na karcie |
-| Dzień i noc | wyłączone | Słońce albo księżyc przy nazwie, od 07:00 do 19:00 czasu tego miasta |
-| Informacja o zmianie czasu | włączona | `DST 8 Mar`, gdy przesunięcie strefy zmieni się w ciągu 14 dni. Podpowiedź ma najbliższą zmianę w ciągu roku |
-| Zawsze na wierzchu | włączone | Zwykła flaga okna. Zegary nie podnoszą się same po utracie aktywności |
-| Blokada pozycji | wyłączona | Ignoruje przeciąganie, kółko i uchwyt rozmiaru |
-| Click-through | wyłączone | Kliknięcia przechodzą przez zegary. Odmowa, gdy nie ma zasobnika |
-| Globalny skrót | wyłączony, `Ctrl+Alt+W` | Tylko Windows. Wymaga Ctrl albo Alt. Rejestracja przez `RegisterHotKey`, bez haka klawiatury |
-| Sprawdzanie nowej wersji | wyłączone | Jedno zapytanie do API wydań GitHub po starcie albo po **Check for updates now** |
+Pełna lista pól: [docs/configuration.md](docs/configuration.md).
 
-## Jak to działa
-
-1. **Konfiguracja.** `config.json` leży obok pliku wykonywalnego albo obok `app.py` przy starcie ze źródeł. Odczyt jest w UTF-8 i akceptuje BOM, który dopisuje Notatnik. Każde pole jest sprowadzane do bezpiecznego zakresu. Plik, który nie jest poprawnym JSON-em, trafia do `config.json.bad-<czas>` i jest zastępowany domyślnym. Zapis podmienia plik atomowo.
-2. **Zegary.** Miasta na pasku dzielą jedno okno. Każde osobne miasto ma własne okno bez ramki. Jeden timer budzi się na kolejnej sekundzie albo, gdy sekundy są ukryte, na kolejnej minucie.
-3. **Położenie.** Dopóki nie przeciągniesz okna, zostaje w prawym dolnym rogu ekranu, na którym leży. Osobne zegary układają się kaskadą wewnątrz tego ekranu i zawijają się, więc miasto z końca listy nie wyląduje poza monitorem. Zapisana pozycja, która nie trafia w żaden podłączony ekran, jest ściągana z powrotem. Odłączenie monitora uruchamia to samo dopasowanie raz, po krótkiej pauzie, a nie w pętli.
-4. **Na wierzchu.** Okna ustawiają flagę always-on-top i nie wołają `raise()` po dezaktywacji, więc własne menu zostaje widoczne.
-5. **Jedna kopia.** Drugie uruchomienie pokazuje komunikat i kończy się. Blokada to lokalne gniazdo, zwalniane przy wyjściu z procesu.
-6. **Start z Windows.** Jedna wartość użytkownika, `WorldClockOverlay`, w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, w 64-bitowym widoku rejestru. Nie jest zapisywana w `config.json`. `uninstall.bat` ją usuwa.
-7. **Błędy.** Nieoczekiwany wyjątek trafia do `worldclocks.log` obok konfiguracji i do okna dialogowego. Wersja okienkowa nie ma konsoli, więc log jest miejscem, w które warto zajrzeć.
-
-## Konfiguracja
-
-Przed ręczną edycją zamknij program albo użyj **Reload config**. Wpis miasta, który nie jest obiektem, jest pomijany. Lista miast jest ograniczona do 1000 pozycji.
-
-| Klucz | Domyślnie | Znaczenie |
-|---|---|---|
-| `window.opacity` | `0.82` | 0.2–1 |
-| `window.always_on_top` | `true` | Zegary nad innymi oknami |
-| `window.snap_bottom_right` | `true` | Róg ekranu, dopóki okna nie przesuniesz |
-| `window.scale` | `1.0` | 0.6–2, także kółkiem myszy |
-| `window.width`, `window.height` | `240`, `64` | Zapisany rozmiar paska. Plik w repozytorium ma szerszy pasek |
-| `window.x`, `window.y` | `null` | Zapisana pozycja paska. `null` znaczy „jeszcze nie ustawiono” |
-| `window.click_through` | `false` | Kliknięcia przechodzą przez zegary |
-| `window.lock_position` | `false` | Bez przesuwania, skalowania i zmiany rozmiaru |
-| `display.show_seconds` | `false` | Sekundy i odświeżanie co sekundę |
-| `display.show_date` | `false` | Dzień i angielski skrót miesiąca, żeby szerokość była stała |
-| `display.show_utc_offset` | `false` | Na przykład `UTC+5:45` |
-| `display.show_difference` | `false` | Różnica względem lokalnego przesunięcia, na przykład `+9h` |
-| `display.show_day_night` | `false` | Znacznik dnia albo nocy |
-| `display.show_dst_notice` | `true` | Krótka informacja w ciągu 14 dni przed zmianą przesunięcia |
-| `display.use_24h` | `true` | Zegar 24-godzinny |
-| `display.font_family` | `"Segoe UI"` | Rodzina czcionek Qt |
-| `display.font_size_city`, `display.font_size_time` | `11`, `20` | Rozmiary bazowe przed skalowaniem |
-| `display.theme` | `"black"` | `black`, `dark`, `white`, `light` albo `custom` |
-| `display.custom_background`, `display.custom_text` | `#141414`, `#FFFFFF` | `#RRGGBB` |
-| `hotkey.enabled` | `false` | Rejestracja globalnego skrótu |
-| `hotkey.sequence` | `"Ctrl+Alt+W"` | Ctrl i/lub Alt, opcjonalnie Shift, potem jedna litera albo cyfra |
-| `updates.check` | `false` | Sprawdzenie wydań GitHub po starcie |
-| `cities[]` | 105 miast | Jak niżej |
-
-Każde miasto:
-
-| Pole | Znaczenie |
+| Klucz | Domyślnie |
 |---|---|
-| `label` | Nazwa, gdy `custom_label` jest puste |
-| `custom_label` | Opcjonalna nazwa, do 40 znaków |
-| `timezone` | Nazwa IANA, na przykład `Europe/Warsaw`. Nieznana nazwa pokazuje na karcie `TZ ERR` |
-| `placement` | `off`, `line` albo `window` |
-| `enabled` | Wynika z `placement`. Dla `off` jest `false` |
-| `order` | Kolejność na liście i na pasku |
-| `window.width`, `window.height`, `window.scale` | Zapisany rozmiar osobnego zegara |
-| `window.x`, `window.y` | Zapisana pozycja. `null`, dopóki zegar nie został ustawiony |
-| `window.snap_bottom_right` | Ten osobny zegar nadal jest przypięty do rogu |
+| `window.opacity` | `0.82` |
+| `window.always_on_top` | `true` |
+| `display.use_24h` | `true` |
+| `display.theme` | `"black"` |
+| `hotkey.enabled` | `false` |
+| `updates.check` | `false` |
+| `cities` | 105 wpisów w pliku z repozytorium. Tokio, Londyn i Nowy Jork są na pasku |
 
-Żeby dodać miasto spoza listy, dopisz obiekt z `label` i strefą IANA. Aliasy wyszukiwania są w programie, nie w tym pliku.
+### Pytania
 
-## Gdy coś nie działa
+**Czy potrzebuje internetu?** Nie. Jedyne opcjonalne połączenie to sprawdzenie wydania.
 
-**Program nie startuje i nie ma konsoli.** Otwórz `worldclocks.log` obok pliku wykonywalnego. Uszkodzony `config.json` dostaje nazwę `config.json.bad-<czas>`, a w jego miejsce powstaje nowy plik. Miasta można skopiować z kopii.
+**Czy startuje z Windows?** Tylko po włączeniu **Start with Windows**. To jeden wpis Run w `HKCU`. Nie jest zapisywany w `config.json`.
 
-**W pliku była niedorzeczna wartość** (`"scale": "abc"`, `"width": null`). To pole wraca do wartości domyślnej i program się uruchamia. Poprawione wartości zostaną zapisane przy następnym zapisie ustawień.
+**Czy to część paska zadań?** Nie. Zegary są zwykłymi oknami.
 
-**Zegar otwierał się poza ekranem.** Osobne zegary były kiedyś przesuwane o indeks w pełnej liście miast. Teraz układają się kaskadą wewnątrz monitora. Jeśli zapisana współrzędna nadal jest zła, ustaw `x` i `y` tego miasta na `null` albo wybierz **Snap to bottom-right**.
+## Ocena
 
-**Uruchamiały się dwie kopie.** Drugi start pokazuje komunikat i kończy działanie. Po awarii ewentualna zaległa blokada jest czyszczona przy następnym starcie.
+Zestaw testów sprawdza zachowania opisane wyżej: tekst 12-godzinny niezależny od regionu, 105 nazw stref z pliku, składanie znaków w wyszukiwaniu, poprawianie złych liczb, odzyskanie uciętego pliku, przypięcie do rogu i pozycję poza ekranem, okno miast, rodzica menu zasobnika oraz build jednego pliku zawierający `tzdata`.
 
-**Start z Windows nic nie robi.** Wartość to `WorldClockOverlay` w `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. Start ze źródeł woli `pythonw.exe` obok `python.exe`, żeby przy logowaniu nie otwierała się konsola. `uninstall.bat` usuwa tę wartość.
+Po `python -m pip install -r requirements-dev.txt`:
 
-**W zegary nie da się kliknąć.** Włączony jest click-through. Wyłącz go z menu zasobnika albo ustaw `window.click_through` na `false` przy zamkniętym programie. Opcji nie da się włączyć, gdy Windows nie zgłasza zasobnika.
-
-**Skrót nic nie robi.** Jest wyłączony, dopóki go nie włączysz, działa tylko w Windows, a kombinacja może być już zajęta. Informacja trafia do logu, zegary dalej działają. Hak klawiatury niskiego poziomu nie jest instalowany.
-
-**Godziny rozjeżdżają się po aktualizacji stref w Windows.** Plik wykonywalny ma własny `tzdata`. Zbuduj go ponownie albo, przy starcie ze źródeł, zrób `pip install -U tzdata`.
-
-## Odinstalowanie
-
-`uninstall.bat` usuwa wpis Start with Windows, `dist\WorldClockOverlay.exe`, katalog `build` PyInstallera i pliki spec. Zostawia `config.json` oraz `dist\config.json`. Te pliki usuń sam, gdy lista miast ma zniknąć.
-
-## Budowanie
-
-`build.bat` używa tej samej komendy PyInstaller co `install.bat`:
-
-```bat
-python -m PyInstaller --noconfirm --onefile --windowed --name WorldClockOverlay --add-data "config.json;." --collect-all tzdata app.py
+```bash
+python -m ruff check .
+QT_QPA_PLATFORM=offscreen python -m pytest
 ```
 
-`python app.py --self-test` wczytuje konfigurację i jedną strefę, po czym kończy pracę przed otwarciem okna. Tak CI sprawdza build na Windows.
+Na Windows te same polecenia to `python -m ruff check .` i `python -m pytest`. CI ustawia zmienną offscreen na każdym zadaniu. `python app.py --self-test` wczytuje konfigurację i jedną strefę, po czym kończy pracę przed oknem.
 
-## Pytania
+Liczba 105 to długość tablicy `cities` w `config.json`. `tests/test_logic.py` sprawdza tę długość i to, że każde `timezone` tworzy `ZoneInfo`.
 
-**Czy potrzebuje internetu?** Nie. Jedyne opcjonalne połączenie to sprawdzenie wersji i pozostaje wyłączone, dopóki go nie włączysz albo nie naciśniesz **Check for updates now**. Przekierowania tego żądania są odrzucane, a limit czasu to kilka sekund.
+Nie zmierzono tu: czasu klatki, pamięci, zachowania z prawdziwym drugim monitorem, klucza Run przy logowaniu ani zgodności zrzutów piksel w piksel na Windows. To wymaga sesji pulpitu. CI buduje `WorldClockOverlay.exe` na `windows-latest` z Pythonem 3.12 i uruchamia `--self-test`. Nie klika okna.
 
-**Czy startuje z Windows?** Tylko po włączeniu **Start with Windows**. To jeden wpis Run w `HKCU`. Program nie pisze do `HKLM` i nie zapisuje tej decyzji w `config.json`.
+## Odtwarzalność
 
-**Czy to rozszerzenie paska zadań?** Nie. Zegary są oknami. Nie wpinają się w Eksploratora.
+Zależności uruchomieniowe są przypięte w `requirements.txt` (`PySide6==6.12.1`, `tzdata==2026.6`). Narzędzia deweloperskie są przypięte w `requirements-dev.txt`. Build na Windows instaluje `pyinstaller==6.22.3`. Ścieżka zegara nie losuje. Timer idzie za zegarem systemu.
 
-**Co gdy nie ma zasobnika?** Zegary i tak działają. Wyjście jest w menu zegara. Click-through zostaje wyłączony, żeby okna nie stały się nieklikalne bez sposobu powrotu.
+Oba zrzuty powstają ze skryptu:
 
-**Czy działa poza Windows?** `python app.py` to zwykły PySide6. Autostart, globalny skrót i pliki wsadowe są tylko dla Windows. Testy na Linuksie idą na pozaekranowej platformie Qt.
+```bash
+QT_QPA_PLATFORM=offscreen python scripts/render_screenshots.py
+```
 
-## Układ repozytorium
+Skrypt buduje pasek (Tokio, Londyn, Nowy Jork, znacznik dnia i nocy włączony) i jedną kartę (Warszawa, własna etykieta Warszawa, data, przesunięcie UTC i różnica lokalna). Renderuje te widżety platformą offscreen Qt i składa je na wygenerowanym gradiencie. Po zapisie pliku nikt go nie edytuje. Pliki w `docs/screenshots/` powstały tak 2026-12-10 przy strefie maszyny UTC, dlatego pasek pokazuje 14:05, 05:05 i 00:05. Uruchomienie skryptu w innym momencie zmienia godziny. Bez czcionki Segoe UI Qt podstawia inną rodzinę, więc kształt liter może się różnić. Skrypt zapisuje roboczy `config.json` w `docs/screenshots/` i go usuwa.
 
-| Ścieżka | Rola |
-|---|---|
-| `app.py` | Wejście dla PyInstallera i plików wsadowych |
-| `worldclocks/` | Konfiguracja, czas i wyszukiwanie, geometria, autostart, zasobnik i okna |
-| `config.json` | Domyślna konfiguracja i lista miast |
-| `requirements.txt` | Zależności uruchomieniowe |
-| `requirements-dev.txt` | Zależności plus pytest, pytest-qt i ruff |
-| `pyproject.toml` | Metadane pakietu, ruff i pytest |
-| `install.bat`, `build.bat`, `run_dev.bat` | Instalacja, build i start ze źródeł |
-| `uninstall.bat` | Usuwa build i wpis Run; zostawia konfigurację |
-| `tests/` | Testy jednostkowe i testy Qt poza ekranem |
-| `scripts/render_screenshots.py` | Ponowne narysowanie zrzutów w tej instrukcji |
-| `.github/workflows/ci.yml` | Testy na Linuksie oraz lint, testy i próbny build PyInstaller na Windows |
-| `CHANGELOG.md` | Historia wersji |
-| `CONTRIBUTING.md` | Jak sprawdzić zmianę |
-| `SECURITY.md` | Czego programowi wolno dotykać |
+<p align="center">
+  <img src="docs/screenshots/line-window.png" alt="Pasek z renderu: Tokio 14:05 ze znacznikiem dnia, Londyn 05:05 i Nowy Jork 00:05 ze znacznikiem nocy" width="640">
+</p>
+
+Rysunek 2. Pasek z `scripts/render_screenshots.py`, 2026-12-10, UTC. To nie jest zdjęcie pulpitu Windows.
+
+<p align="center">
+  <img src="docs/screenshots/floating-clock.png" alt="Osobna karta WARSZAWA, 06:05, 10 Dec, UTC+1, +1h" width="280">
+</p>
+
+Rysunek 3. Osobny zegar z tego samego skryptu i tej samej sesji UTC. Linia `+1h` to różnica względem strefy maszyny.
+
+## Ograniczenia i model zagrożeń
+
+- Tylko Windows ma pliki wsadowe, autostart przez klucz Run, globalny skrót i plik wykonywalny bez konsoli. `python app.py` to zwykły PySide6 i jest testowany na Ubuntu i macOS z platformą offscreen. Te zadania nie dowodzą zachowania paska zadań ani wielu monitorów.
+- Click-through jest odmawiany, gdy Qt zgłasza brak zasobnika, żeby okna nie stały się nieklikalne bez sterowania.
+- Uszkodzony `config.json` jest zastępowany po zapisaniu kopii obok. Program nie próbuje sklejać niepełnego JSON-a.
+- Plik `worldclocks.log` rośnie do 512 KiB, potem odpada starsza połowa. Może zawierać tekst wyjątku i ścieżki plików.
+- Opcjonalne sprawdzenie wydania to jeden GET pod `https://api.github.com/repos/GameOwerMedia/WorldClocksOverlay/releases/latest`, bez przekierowań, z limitem czterech sekund. Błąd jest tylko w logu. Nic innego nie otwiera gniazda sieciowego.
+- Skrót to `RegisterHotKey` w procesie. Jest usuwany przy wyjściu i po wyłączeniu opcji. Gdy Windows go odrzuci, zegary dalej działają.
+- Autostart to jedna wartość Run użytkownika. Program nie pisze do `HKLM` i nie instaluje usługi.
+- CI nie podpisuje pliku wykonywalnego i nie mierzy współżycia z innymi oknami always-on-top.
+
+## Pokrewne prace
+
+- Reguły czasu cywilnego pochodzą z [bazy stref IANA](https://www.iana.org/time-zones/), czytanej przez [`zoneinfo`](https://docs.python.org/3/library/zoneinfo.html) i pakiet [`tzdata`](https://pypi.org/project/tzdata/) tam, gdzie system bazy nie ma.
+- Windows może pokazać dodatkowe zegary z zegara paska zadań ([pomoc Windows](https://support.microsoft.com/windows)). Ten program trzyma te same informacje w oknie, które zostaje widoczne.
+- [Rainmeter](https://www.rainmeter.net/) to ogólne narzędzie skórek pulpitu. Ludzie budują w nim zegary. To repozytorium jest jednym oknem Qt, nie hostem skórek.
+
+## Plan
+
+Do tych punktów nie ma dat. To nie są zobowiązania.
+
+- Podpisany instalator, jeśli później powstanie proces wydań.
+- Opisany przebieg na maszynie z dwoma monitorami. Kod używa `availableGeometry`, a CI ma tylko ekran offscreen.
+- Nie ma planu haka klawiatury, usługi w tle ani domyślnego połączenia sieciowego.
+
+## Cytowanie
+
+Patrz [CITATION.cff](CITATION.cff). Wersja w tym pliku jest zgodna z `worldclocks.__version__`.
 
 ## Współpraca
 
-Patrz [CONTRIBUTING.md](CONTRIBUTING.md). Luki zgłaszaj tak, jak opisuje [SECURITY.md](SECURITY.md), nie w publicznym zgłoszeniu.
+[CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) i [SECURITY.md](SECURITY.md).
 
 ## Licencja
 
-[MIT](LICENSE)
+[MIT](LICENSE). Copyright (c) 2026 OverJK.

@@ -9,10 +9,16 @@ venv/
 env/
 ENV/
 
+# Secrets and local environment
+.env
+.env.*
+
 # Build artifacts
 build/
 dist/
 *.spec
+*.egg-info/
+.eggs/
 
 # Packaging and caches
 .pytest_cache/
@@ -32,3 +38,6 @@ desktop.ini
 
 # Local runtime files
 *.log
+*.tmp
+config.json.bad-*
+docs/screenshots/.render-config.json

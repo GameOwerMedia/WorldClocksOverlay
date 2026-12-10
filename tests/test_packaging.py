@@ -24,8 +24,8 @@ def test_batch_scripts_start_in_their_own_directory_and_share_the_build_command(
     build_lines = [line.strip() for line in _bat("build.bat").splitlines() if "PyInstaller" in line]
     assert install_lines == [PYINSTALLER_LINE]
     assert build_lines == [PYINSTALLER_LINE]
-    assert 'pip install "pyinstaller>=6.3"' in _bat("install.bat")
-    assert 'pip install "pyinstaller>=6.3"' in _bat("build.bat")
+    assert 'pip install "pyinstaller==6.22.3"' in _bat("install.bat")
+    assert 'pip install "pyinstaller==6.22.3"' in _bat("build.bat")
     for name in ("install.bat", "build.bat"):
         text = _bat(name)
         assert 'if not exist "dist\\config.json"' in text

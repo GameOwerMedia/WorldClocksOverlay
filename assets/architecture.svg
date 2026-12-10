@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" role="img" aria-labelledby="archTitle archDesc">
+  <title id="archTitle">World Clock Overlay components</title>
+  <desc id="archDesc">app.py starts worldclocks. The manager reads config, draws the bar and floating windows, and optionally talks to the tray, the Run key, and the release check.</desc>
+  <rect width="920" height="420" fill="#f4f6f8"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle">
+    <rect x="370" y="24" width="180" height="48" rx="8" fill="#1c2430"/>
+    <text x="460" y="54" fill="#ffffff">app.py</text>
+
+    <rect x="330" y="108" width="260" height="48" rx="8" fill="#243044"/>
+    <text x="460" y="138" fill="#ffffff">worldclocks.main</text>
+
+    <rect x="40" y="220" width="160" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="120" y="252" fill="#1c2430">config.json</text>
+
+    <rect x="230" y="220" width="160" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="310" y="252" fill="#1c2430">clocks and search</text>
+
+    <rect x="420" y="220" width="160" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="500" y="252" fill="#1c2430">bar and windows</text>
+
+    <rect x="610" y="220" width="130" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="675" y="252" fill="#1c2430">tray</text>
+
+    <rect x="760" y="220" width="130" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="825" y="244" fill="#1c2430">Run key</text>
+    <text x="825" y="262" fill="#1c2430">and hotkey</text>
+
+    <rect x="300" y="330" width="320" height="56" rx="8" fill="#ffffff" stroke="#1c2430"/>
+    <text x="460" y="354" fill="#1c2430">optional release check</text>
+    <text x="460" y="372" fill="#5c6770" font-size="12">off unless the user enables it</text>
+  </g>
+  <g stroke="#1c2430" fill="none" stroke-width="1.5">
+    <path d="M460 72 V108"/>
+    <path d="M460 156 V188 H120 V220"/>
+    <path d="M460 188 H310 V220"/>
+    <path d="M460 188 V220"/>
+    <path d="M460 188 H675 V220"/>
+    <path d="M460 188 H825 V220"/>
+    <path d="M460 276 V330"/>
+  </g>
+</svg>

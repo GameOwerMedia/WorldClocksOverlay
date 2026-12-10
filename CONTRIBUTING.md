@@ -4,7 +4,7 @@ Thanks for looking at World Clock Overlay. The useful change is one that keeps t
 
 ## Setup
 
-Python 3.11 or newer.
+Python 3.11 or 3.12. Continuous integration runs the suite on Ubuntu, Windows, and macOS for both versions. The windowed executable is built on Windows with Python 3.12.
 
 ```bash
 python -m pip install -r requirements-dev.txt

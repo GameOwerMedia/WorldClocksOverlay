@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 168" role="img" aria-labelledby="heroTitle heroDesc">
+  <title id="heroTitle">World Clock Overlay</title>
+  <desc id="heroDesc">Three translucent clock cards labeled Tokyo, London, and New York.</desc>
+  <rect width="880" height="168" rx="16" fill="#243044"/>
+  <g fill="#1a1f27" stroke="#ffffff" stroke-opacity="0.18">
+    <rect x="28" y="28" width="260" height="112" rx="18"/>
+    <rect x="308" y="28" width="260" height="112" rx="18"/>
+    <rect x="588" y="28" width="264" height="112" rx="18"/>
+  </g>
+  <g fill="#f4f7fb" font-family="Segoe UI, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="158" y="68" font-size="14" letter-spacing="1.5">TOKYO</text>
+    <text x="438" y="68" font-size="14" letter-spacing="1.5">LONDON</text>
+    <text x="720" y="68" font-size="14" letter-spacing="1.5">NEW YORK</text>
+    <text x="158" y="108" font-size="32" font-weight="700">14:05</text>
+    <text x="438" y="108" font-size="32" font-weight="700">05:05</text>
+    <text x="720" y="108" font-size="32" font-weight="700">00:05</text>
+  </g>
+</svg>

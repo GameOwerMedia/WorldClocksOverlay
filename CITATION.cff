@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: World Clock Overlay
+message: If you use this software, please cite it as below.
+type: software
+authors:
+  - family-names: OverJK
+version: 0.2.0
+date-released: 2026-12-10
+license: MIT
+repository-code: https://github.com/GameOwerMedia/WorldClocksOverlay
+url: https://github.com/GameOwerMedia/WorldClocksOverlay
+abstract: >-
+  A frameless translucent desktop window that shows civil time in selected
+  cities. Time zones come from the local IANA database shipped with the
+  program. Configuration stays on disk next to the executable.

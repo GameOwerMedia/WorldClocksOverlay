@@ -20,7 +20,7 @@ if errorlevel 1 goto :fail
 pip install -r requirements.txt
 if errorlevel 1 goto :fail
 
-pip install "pyinstaller>=6.3"
+pip install "pyinstaller==6.22.3"
 if errorlevel 1 goto :fail
 
 echo [3/3] Building EXE...
