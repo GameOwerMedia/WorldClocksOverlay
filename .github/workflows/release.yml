@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows executable
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install -r requirements.txt "pyinstaller==6.22.3"
+      - name: Build and self-test
+        run: |
+          python -m PyInstaller --noconfirm --onefile --windowed --name WorldClockOverlay --add-data "config.json;." --collect-all tzdata app.py
+          if (-not (Test-Path dist\WorldClockOverlay.exe)) { throw "EXE was not created" }
+          python -c "from PyInstaller.archive.readers import CArchiveReader; names=list(CArchiveReader(r'dist/WorldClockOverlay.exe').toc); assert any(str(n).replace(chr(92), '/').endswith('tzdata/zoneinfo/America/New_York') for n in names), 'tzdata missing'; assert any(str(n).replace(chr(92), '/').endswith('config.json') for n in names), 'config.json missing'"
+          $proc = Start-Process -FilePath (Join-Path (Get-Location) 'dist\WorldClockOverlay.exe') -ArgumentList '--self-test' -WorkingDirectory (Join-Path (Get-Location) 'dist') -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "self-test exited $($proc.ExitCode)" }
+          if (-not (Test-Path dist\config.json)) { throw "config.json was not created beside the executable" }
+      - name: Checksum and release notes
+        run: python scripts/prepare_release_assets.py --version "${{ github.ref_name }}" --exe dist/WorldClockOverlay.exe --checksum SHA256SUMS.txt --notes release-notes.md
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" dist/WorldClockOverlay.exe SHA256SUMS.txt --title "${{ github.ref_name }}" --notes-file release-notes.md
