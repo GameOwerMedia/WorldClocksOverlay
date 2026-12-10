@@ -1,0 +1,20 @@
+---
+name: Feature
+description: Something the overlay should do
+title: "[Feature] "
+labels: []
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do
+      description: Who it is for, and how you would turn it off.
+    validations:
+      required: true
+  - type: textarea
+    id: why-not
+    attributes:
+      label: What it must not do
+      description: For example a timer, a global hook, a network call, or a registry write.
+    validations:
+      required: false
