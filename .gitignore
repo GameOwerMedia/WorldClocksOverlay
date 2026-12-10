@@ -36,6 +36,9 @@ desktop.ini
 .idea/
 .vscode/
 
+# GUI test screenshots
+artifacts/
+
 # Local runtime files
 *.log
 *.tmp

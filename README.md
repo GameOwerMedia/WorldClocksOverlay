@@ -62,12 +62,12 @@ A tagged binary download is not part of this repository yet. When one is publish
 |---|---|
 | Drag | Move, unless position is locked |
 | Mouse wheel | Scale, unless position is locked |
-| Corner grip | Resize, unless position is locked |
+| Edges and the corner grip | Resize, unless position is locked. Maximize is ignored |
 | Card handle on the bar | Reorder |
 | Right click | Context menu |
 | Tray click | Show or hide every clock |
 
-Closing a separate clock turns that city off. Closing the bar hides it when a tray is available. If the tray is not available, closing the bar quits.
+Closing a separate clock turns that city off. Closing the bar hides it when a tray is available. If the tray is not available, closing the bar quits. A bar with more clocks than fit scrolls sideways, and a narrow card elides its labels. Maximize is ignored so the frameless overlay does not cover the desktop.
 
 ### Configuration
 
@@ -93,7 +93,7 @@ The full field list is [docs/configuration.md](docs/configuration.md). Defaults 
 
 ## Evaluation
 
-The automated suite checks behavior that the sections above state: locale-independent 12-hour text, the 105 shipped zone names, search folding, coercion of invalid numbers, recovery of a truncated file, snap and off-screen placement, the city dialog, the tray menu parent, and a one-file build that contains `tzdata`.
+The automated suite checks behavior that the sections above state: locale-independent 12-hour text, the 105 shipped zone names, search folding, coercion of invalid numbers, recovery of a truncated file, snap and off-screen placement, the city dialog, the tray menu parent, resize from every edge, and a one-file build that contains `tzdata`. `tests/test_gui_exhaustive.py` and `tests/test_gui_windows.py` fail the test if Qt logs a warning or the app logs an error, and they write a `grab()` of each window state. The same Qt-warning rule applies to the rest of the suite.
 
 Reproduce the suite from a checkout, after `python -m pip install -r requirements-dev.txt`:
 
@@ -102,11 +102,11 @@ python -m ruff check .
 QT_QPA_PLATFORM=offscreen python -m pytest
 ```
 
-On Windows the same commands are `python -m ruff check .` and `python -m pytest`. The offscreen variable is set by CI on every job. `python app.py --self-test` loads the configuration and one time zone and exits before opening a window.
+On Windows the same commands are `python -m ruff check .` and `python -m pytest`. The matrix jobs set the offscreen platform. Two extra jobs run the GUI tests on a real platform and upload the grabs: Ubuntu under `xvfb-run` with `QT_QPA_PLATFORM=xcb`, and `windows-latest` with `QT_QPA_PLATFORM=windows`. `python app.py --self-test` loads the configuration and one time zone and exits before opening a window.
 
 The shipped city list length, 105, is the length of `cities` in `config.json`. `tests/test_logic.py` asserts that length and that each `timezone` constructs a `ZoneInfo`.
 
-Not measured here: frame time, memory, behavior with a real second monitor, the sign-in Run key, or a pixel-level match of the screenshots on Windows. Those need a desktop session. CI builds `WorldClockOverlay.exe` on `windows-latest` with Python 3.12 and runs `--self-test`. It does not click the window.
+Not measured here: frame time, memory, a second physical monitor, the sign-in Run key, or a pixel-level match of the documentation screenshots. CI builds `WorldClockOverlay.exe` on `windows-latest` with Python 3.12 and runs `--self-test`. The GUI jobs click the windows through Qt test events and store `grab()` images as artifacts. They still use one screen.
 
 ## Reproducibility
 
@@ -134,7 +134,9 @@ Figure 3. Separate clock from the same script and the same UTC session. The `+1h
 
 ## Limitations and threat model
 
-- Windows is the only system with batch files, a Run-key autostart, a global shortcut, and a windowed executable. `python app.py` is plain PySide6 and is tested on Ubuntu and macOS with the offscreen platform. Those jobs do not prove taskbar or multi-monitor behavior.
+- Windows is the only system with batch files, a Run-key autostart, a global shortcut, and a windowed executable. `python app.py` is plain PySide6. The matrix tests Ubuntu and macOS with the offscreen platform. The GUI jobs use xvfb and the Windows desktop, still with one screen. A removed monitor is simulated by moving a window off that screen and running the same clamp the `screenRemoved` handler uses.
+- Maximize is ignored. The overlay keeps the size you set. `QT_SCALE_FACTOR` values 1, 1.5, and 2 are checked by launching the clock window in a short offscreen process. The Windows desktop job does not change the runner's DPI.
+- On macOS with the offscreen plugin, Qt may log that its generic family `Sans Serif` is missing. The tests do not fail on that one line. A warning for any other missing family still fails.
 - Click-through is refused when Qt reports that no tray is available, so the windows cannot become unclickable with no remaining control.
 - A damaged `config.json` is replaced after a copy is saved beside it. The program does not try to repair partial JSON.
 - The log file `worldclocks.log` grows until it passes 512 KiB, then the oldest half is dropped. It can contain exception text and file paths.

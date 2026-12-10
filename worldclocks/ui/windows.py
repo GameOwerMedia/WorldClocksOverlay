@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QAction, QGuiApplication
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QSizeGrip, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QMenu, QScrollArea, QSizeGrip, QVBoxLayout, QWidget
 
 from worldclocks.cities import city_key, display_label
 from worldclocks.config import (
@@ -24,7 +24,9 @@ from worldclocks.geometry import (
     snap_bottom_right,
 )
 from worldclocks.themes import root_frame_stylesheet
-from worldclocks.ui.cards import TimeCard, measure_card_size
+from worldclocks.ui.cards import TimeCard, card_floor, measure_card_size
+
+EDGE_PX = 6
 
 
 def qt_screens() -> list[ScreenRect]:
@@ -64,6 +66,10 @@ class OverlayWindow(QWidget):
         self.manager = manager
         self.drag_active = False
         self.drag_offset = QPoint()
+        self._resize_edge = ""
+        self._resize_origin = QPoint()
+        self._resize_geom = QRect()
+        self._blocking_maximize = False
         self._applying_geometry = False
         self._geometry_ready = False
 
@@ -95,6 +101,28 @@ class OverlayWindow(QWidget):
 
     def current_screen_rect(self) -> ScreenRect:
         return screen_rect_from_qrect(self.current_screen_geometry())
+
+    def move(self, *args):  # noqa: N802
+        """Clamp before the platform sees the point.
+
+        Windows warns and refuses a move past its coordinate limit (about
+        32767). Clamping here keeps that move on a reported screen.
+        """
+        if len(args) == 1:
+            x, y = int(args[0].x()), int(args[0].y())
+        else:
+            x, y = int(args[0]), int(args[1])
+        x, y = clamp_position(x, y, max(1, self.width()), max(1, self.height()), qt_screens())
+        super().move(x, y)
+
+    def setGeometry(self, *args):  # noqa: N802
+        if len(args) == 1:
+            rect = args[0]
+            x, y, width, height = int(rect.x()), int(rect.y()), int(rect.width()), int(rect.height())
+        else:
+            x, y, width, height = (int(args[0]), int(args[1]), int(args[2]), int(args[3]))
+        x, y = clamp_position(x, y, max(1, width), max(1, height), qt_screens())
+        super().setGeometry(x, y, width, height)
 
     def clamp_into_view(self, save_state: bool = False) -> None:
         screens = qt_screens()
@@ -141,6 +169,71 @@ class OverlayWindow(QWidget):
         capped_width, capped_height = self._capped_minimum(width, height)
         self.setMinimumSize(capped_width, capped_height)
 
+    def apply_size_limits(self) -> None:
+        screen = self.current_screen_rect()
+        self.setMaximumSize(max(self.minimumWidth(), screen.width), max(self.minimumHeight(), screen.height))
+
+    def showMaximized(self) -> None:  # noqa: N802
+        """A frameless overlay must not fill the screen."""
+        return
+
+    def changeEvent(self, event) -> None:  # noqa: N802
+        super().changeEvent(event)
+        if event.type() != QEvent.Type.WindowStateChange or self._blocking_maximize:
+            return
+        maximized = bool(self.windowState() & Qt.WindowState.WindowMaximized)
+        if maximized:
+            self._blocking_maximize = True
+            try:
+                self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMaximized)
+            finally:
+                self._blocking_maximize = False
+            return
+        if self.manager.cfg["window"].get("always_on_top", True) and not self.isMinimized():
+            if not (self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint):
+                self.apply_window_flags()
+
+    def _hit_edge(self, local: QPoint) -> str:
+        if self.locked():
+            return ""
+        margin = EDGE_PX
+        left = local.x() <= margin
+        right = local.x() >= self.width() - margin
+        top = local.y() <= margin
+        bottom = local.y() >= self.height() - margin
+        edge = ""
+        if top:
+            edge += "t"
+        if bottom:
+            edge += "b"
+        if left:
+            edge += "l"
+        if right:
+            edge += "r"
+        return edge
+
+    def _resize_to(self, global_pos: QPoint) -> None:
+        delta_x = global_pos.x() - self._resize_origin.x()
+        delta_y = global_pos.y() - self._resize_origin.y()
+        geom = self._resize_geom
+        x, y = geom.x(), geom.y()
+        width, height = geom.width(), geom.height()
+        min_w = max(1, self.minimumWidth())
+        min_h = max(1, self.minimumHeight())
+        max_w = max(min_w, self.maximumWidth())
+        max_h = max(min_h, self.maximumHeight())
+        if "r" in self._resize_edge:
+            width = max(min_w, min(max_w, width + delta_x))
+        if "b" in self._resize_edge:
+            height = max(min_h, min(max_h, height + delta_y))
+        if "l" in self._resize_edge:
+            width = max(min_w, min(max_w, width - delta_x))
+            x = geom.x() + geom.width() - width
+        if "t" in self._resize_edge:
+            height = max(min_h, min(max_h, height - delta_y))
+            y = geom.y() + geom.height() - height
+        self.setGeometry(x, y, width, height)
+
     def move_grip(self, grip: QSizeGrip, root: QWidget) -> None:
         if self.locked():
             grip.hide()
@@ -180,12 +273,30 @@ class OverlayWindow(QWidget):
         raise NotImplementedError
 
     def mousePressEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton and not self.locked():
+            edge = self._hit_edge(event.position().toPoint())
+            if edge:
+                self._resize_edge = edge
+                self._resize_origin = event.globalPosition().toPoint()
+                self._resize_geom = self.geometry()
+                event.accept()
+                return
         self.begin_drag(event)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
+        if self._resize_edge:
+            self._resize_to(event.globalPosition().toPoint())
+            event.accept()
+            return
         self.continue_drag(event)
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if self._resize_edge:
+            self._resize_edge = ""
+            self.clamp_into_view(save_state=False)
+            self.save_window_state()
+            event.accept()
+            return
         self.end_drag(event)
 
     def wheelEvent(self, event) -> None:  # noqa: N802
@@ -222,6 +333,7 @@ class SingleClockWindow(OverlayWindow):
         self.size_grip = QSizeGrip(self.root)
         self.size_grip.setFixedSize(10, 10)
         self.apply_theme()
+        self.apply_size_limits()
         self.apply_initial_geometry()
         self.card.refresh_time()
 
@@ -241,12 +353,8 @@ class SingleClockWindow(OverlayWindow):
         self.move_grip(self.size_grip, self.root)
 
     def minimum_clock_size(self) -> tuple[int, int]:
-        card_width, card_height = measure_card_size(
-            display_label(self.city),
-            self.manager.cfg["display"],
-            float(self.window_cfg.get("scale", 1.0)),
-        )
-        return card_width + 12, card_height + 12
+        width, height = card_floor(float(self.window_cfg.get("scale", 1.0)))
+        return width + 12, height + 12
 
     def apply_initial_geometry(self) -> None:
         min_width, min_height = self.minimum_clock_size()
@@ -350,15 +458,24 @@ class LineClockWindow(OverlayWindow):
         self.root_layout = QVBoxLayout(self.root)
         self.root_layout.setContentsMargins(8, 8, 8, 8)
         self.root_layout.setSpacing(0)
-        self.cards_host = QWidget(self.root)
+        self.cards_host = QWidget()
         self.cards_layout = QHBoxLayout(self.cards_host)
         self.cards_layout.setContentsMargins(0, 0, 0, 0)
         self.cards_layout.setSpacing(8)
-        self.root_layout.addWidget(self.cards_host)
+        self.scroll = QScrollArea(self.root)
+        self.scroll.setObjectName("clockScroll")
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll.setWidgetResizable(False)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.scroll.setWidget(self.cards_host)
+        self.root_layout.addWidget(self.scroll)
         self.size_grip = QSizeGrip(self.root)
         self.size_grip.setFixedSize(10, 10)
         self.rebuild_cards()
         self.apply_theme()
+        self.apply_size_limits()
         self.apply_initial_geometry()
         self.refresh_times()
 
@@ -394,6 +511,15 @@ class LineClockWindow(OverlayWindow):
             card.set_reorder_enabled(show_handles)
             self.cards_layout.addWidget(card)
             self.cards.append(card)
+        self._fit_card_strip()
+
+    def _fit_card_strip(self) -> None:
+        hint = self.cards_layout.sizeHint()
+        viewport = self.scroll.viewport()
+        width = max(hint.width(), viewport.width())
+        height = max(hint.height(), viewport.height(), 1)
+        self.cards_host.setMinimumSize(max(1, hint.width()), max(1, hint.height()))
+        self.cards_host.resize(max(1, width), height)
 
     def _reorder_card(self, city: dict, steps: int) -> None:
         self.manager.shift_line_city(city_key(city), steps)
@@ -403,10 +529,20 @@ class LineClockWindow(OverlayWindow):
         if not cities:
             return 120, 50
         scale = float(self.manager.cfg["window"].get("scale", 1.0))
+        card_width, card_height = card_floor(scale)
+        # Extra clocks scroll instead of overlapping. The window itself stays one card wide.
+        return card_width + 16, card_height + 12
+
+    def preferred_line_size(self) -> tuple[int, int]:
+        cities = self.line_cities()
+        if not cities:
+            return self.minimum_line_size()
+        scale = float(self.manager.cfg["window"].get("scale", 1.0))
         sizes = [measure_card_size(display_label(city), self.manager.cfg["display"], scale) for city in cities]
         width = sum(item[0] for item in sizes) + max(0, (len(sizes) - 1) * self.cards_layout.spacing()) + 16
         height = max(item[1] for item in sizes) + 12
-        return width, height
+        floor_w, floor_h = self.minimum_line_size()
+        return max(width, floor_w), max(height, floor_h)
 
     def apply_initial_geometry(self) -> None:
         min_width, min_height = self.minimum_line_size()
@@ -421,6 +557,9 @@ class LineClockWindow(OverlayWindow):
             bool(self.manager.cfg["window"].get("snap_bottom_right", True)),
             lambda: self.snap_bottom_right(save_state=False),
         )
+        self._fit_card_strip()
+        for card in self.cards:
+            card.update_fonts()
 
     def snap_bottom_right(self, save_state: bool = True) -> None:
         screen = self.current_screen_rect()
@@ -480,6 +619,7 @@ class LineClockWindow(OverlayWindow):
         min_width, min_height = self.minimum_line_size()
         self.set_capped_minimum(min_width, min_height)
         self.move_grip(self.size_grip, self.root)
+        self._fit_card_strip()
         for card in self.cards:
             card.update_fonts()
         if self._applying_geometry or not self._geometry_ready:

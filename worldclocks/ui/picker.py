@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -35,10 +36,13 @@ class CitySelectionDialog(QDialog):
         self._drag_row: _CityRow | None = None
         self.setWindowTitle("Manage clocks")
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        self.setMinimumSize(640, 360)
         self.resize(680, 680)
         self.setModal(True)
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
         header = QLabel(
             "Choose Off, Line window, or Separate window. "
             "Search ignores accents, so sao finds São Paulo and warszawa finds Warsaw. "
@@ -59,8 +63,8 @@ class CitySelectionDialog(QDialog):
         layout.addWidget(self.scroll_area)
         self.scroll_content = QWidget(self.scroll_area)
         self.scroll_layout = QVBoxLayout(self.scroll_content)
-        self.scroll_layout.setContentsMargins(6, 6, 6, 6)
-        self.scroll_layout.setSpacing(6)
+        self.scroll_layout.setContentsMargins(8, 8, 8, 8)
+        self.scroll_layout.setSpacing(8)
         self.scroll_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         for city in ordered_cities(cities):
@@ -174,11 +178,13 @@ class _CityRow(QWidget):
         self.city = city
         self.dialog = dialog
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setContentsMargins(8, 4, 8, 4)
         layout.setSpacing(8)
         layout.addWidget(_RowHandle(self))
         label = QLabel(f"{city['label']} ({city['timezone']})", self)
         label.setWordWrap(True)
+        label.setMinimumWidth(0)
+        label.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         layout.addWidget(label, 1)
         self.custom = QLineEdit(self)
         self.custom.setPlaceholderText("Custom label")

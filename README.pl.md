@@ -62,12 +62,12 @@ Oznaczonego pliku do pobrania jeszcze nie ma. Gdy pojawi się na [stronie wydań
 |---|---|
 | Przeciąganie | Przesuwa, o ile pozycja nie jest zablokowana |
 | Kółko myszy | Skaluje, o ile pozycja nie jest zablokowana |
-| Uchwyt w narożniku | Zmienia rozmiar, o ile pozycja nie jest zablokowana |
+| Krawędzie i uchwyt w narożniku | Zmienia rozmiar, o ile pozycja nie jest zablokowana. Maksymalizacja jest ignorowana |
 | Uchwyt karty na pasku | Zmienia kolejność |
 | Prawy przycisk | Menu |
 | Klik ikony zasobnika | Pokazuje albo ukrywa wszystkie zegary |
 
-Zamknięcie osobnego zegara wyłącza to miasto. Zamknięcie paska ukrywa go, gdy zasobnik jest dostępny. Gdy zasobnika nie ma, zamknięcie paska kończy program.
+Zamknięcie osobnego zegara wyłącza to miasto. Zamknięcie paska ukrywa go, gdy zasobnik jest dostępny. Gdy zasobnika nie ma, zamknięcie paska kończy program. Pasek z większą liczbą zegarów, niż się mieści, przewija się w bok, a wąska karta ucina etykiety wielokropkiem. Maksymalizacja jest ignorowana, żeby okno bez ramki nie zakryło pulpitu.
 
 ### Konfiguracja
 
@@ -93,7 +93,7 @@ Pełna lista pól: [docs/configuration.md](docs/configuration.md).
 
 ## Ocena
 
-Zestaw testów sprawdza zachowania opisane wyżej: tekst 12-godzinny niezależny od regionu, 105 nazw stref z pliku, składanie znaków w wyszukiwaniu, poprawianie złych liczb, odzyskanie uciętego pliku, przypięcie do rogu i pozycję poza ekranem, okno miast, rodzica menu zasobnika oraz build jednego pliku zawierający `tzdata`.
+Zestaw testów sprawdza zachowania opisane wyżej: tekst 12-godzinny niezależny od regionu, 105 nazw stref z pliku, składanie znaków w wyszukiwaniu, poprawianie złych liczb, odzyskanie uciętego pliku, przypięcie do rogu i pozycję poza ekranem, okno miast, rodzica menu zasobnika, zmianę rozmiaru z każdej krawędzi oraz build jednego pliku zawierający `tzdata`. `tests/test_gui_exhaustive.py` i `tests/test_gui_windows.py` kończą test błędem, gdy Qt zapisze ostrzeżenie albo aplikacja zapisze błąd, i robią `grab()` każdego stanu okna. Ta sama reguła ostrzeżeń Qt dotyczy reszty zestawu.
 
 Po `python -m pip install -r requirements-dev.txt`:
 
@@ -102,11 +102,11 @@ python -m ruff check .
 QT_QPA_PLATFORM=offscreen python -m pytest
 ```
 
-Na Windows te same polecenia to `python -m ruff check .` i `python -m pytest`. CI ustawia zmienną offscreen na każdym zadaniu. `python app.py --self-test` wczytuje konfigurację i jedną strefę, po czym kończy pracę przed oknem.
+Na Windows te same polecenia to `python -m ruff check .` i `python -m pytest`. Zadania macierzy ustawiają platformę offscreen. Dwa dodatkowe zadania uruchamiają testy GUI na prawdziwej platformie i wysyłają zrzuty: Ubuntu pod `xvfb-run` z `QT_QPA_PLATFORM=xcb` oraz `windows-latest` z `QT_QPA_PLATFORM=windows`. `python app.py --self-test` wczytuje konfigurację i jedną strefę, po czym kończy pracę przed oknem.
 
 Liczba 105 to długość tablicy `cities` w `config.json`. `tests/test_logic.py` sprawdza tę długość i to, że każde `timezone` tworzy `ZoneInfo`.
 
-Nie zmierzono tu: czasu klatki, pamięci, zachowania z prawdziwym drugim monitorem, klucza Run przy logowaniu ani zgodności zrzutów piksel w piksel na Windows. To wymaga sesji pulpitu. CI buduje `WorldClockOverlay.exe` na `windows-latest` z Pythonem 3.12 i uruchamia `--self-test`. Nie klika okna.
+Nie zmierzono tu: czasu klatki, pamięci, drugiego fizycznego monitora, klucza Run przy logowaniu ani zgodności zrzutów dokumentacji piksel w piksel. CI buduje `WorldClockOverlay.exe` na `windows-latest` z Pythonem 3.12 i uruchamia `--self-test`. Zadania GUI klikają okna zdarzeniami testowymi Qt i zapisują obrazy `grab()` jako artefakty. Nadal jest jeden ekran.
 
 ## Odtwarzalność
 
@@ -134,7 +134,9 @@ Rysunek 3. Osobny zegar z tego samego skryptu i tej samej sesji UTC. Linia `+1h`
 
 ## Ograniczenia i model zagrożeń
 
-- Tylko Windows ma pliki wsadowe, autostart przez klucz Run, globalny skrót i plik wykonywalny bez konsoli. `python app.py` to zwykły PySide6 i jest testowany na Ubuntu i macOS z platformą offscreen. Te zadania nie dowodzą zachowania paska zadań ani wielu monitorów.
+- Tylko Windows ma pliki wsadowe, autostart przez klucz Run, globalny skrót i plik wykonywalny bez konsoli. `python app.py` to zwykły PySide6. Macierz testuje Ubuntu i macOS z platformą offscreen. Zadania GUI używają xvfb i pulpitu Windows, nadal z jednym ekranem. Odłączony monitor jest symulowany przesunięciem okna poza ten ekran i tym samym dociągnięciem, którego używa obsługa `screenRemoved`.
+- Maksymalizacja jest ignorowana. Nakładka zostaje w ustawionym rozmiarze. Wartości `QT_SCALE_FACTOR` 1, 1.5 i 2 są sprawdzane przez uruchomienie okna zegara w krótkim procesie offscreen. Zadanie pulpitu Windows nie zmienia DPI runnera.
+- Na macOS z wtyczką offscreen Qt może zapisać, że brakuje ogólnej rodziny `Sans Serif`. Testy nie kończą się błędem na tej jednej linii. Ostrzeżenie o każdej innej brakującej rodzinie nadal jest błędem.
 - Click-through jest odmawiany, gdy Qt zgłasza brak zasobnika, żeby okna nie stały się nieklikalne bez sterowania.
 - Uszkodzony `config.json` jest zastępowany po zapisaniu kopii obok. Program nie próbuje sklejać niepełnego JSON-a.
 - Plik `worldclocks.log` rośnie do 512 KiB, potem odpada starsza połowa. Może zawierać tekst wyjątku i ścieżki plików.

@@ -45,6 +45,7 @@ class SettingsDialog(QDialog):
         self._tray_available = tray_available
         self.setWindowTitle("Settings")
         self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        self.setMinimumSize(420, 480)
         self.resize(460, 640)
         self.setModal(True)
 
@@ -52,7 +53,11 @@ class SettingsDialog(QDialog):
         window = config["window"]
         hotkey = config["hotkey"]
         root = QVBoxLayout(self)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(8)
         form = QFormLayout()
+        form.setSpacing(8)
+        form.setContentsMargins(0, 0, 0, 0)
         root.addLayout(form)
 
         self.theme = QComboBox(self)

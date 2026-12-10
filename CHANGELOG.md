@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Frameless overlays ignore maximize, so the bar and a separate clock cannot cover the desktop.
+- Resize works from every edge and every corner, and it stops at the card minimum and at the screen.
+- A bar with more clocks than fit scrolls sideways instead of overlapping the cards. Labels elide when the card is narrower than the text.
+- Showing the clocks does not call `raise()` on the offscreen platform, which only warned and did not restack.
+- A missing time zone keeps the `TZ ERR` text after the card refits its font.
+- A move past the platform's coordinate limit is clamped before Qt applies it, so Windows does not warn and leave the window at 32767.
+- When Segoe UI is not installed, the card uses another installed family. If none of the known families exist, it keeps Qt's default instead of naming a generic family such as `Sans Serif`.
+- Settings and the city list use the same 8px spacing as the cards, and they have a minimum size so the form cannot collapse.
+
+### Added
+
+- GUI tests for open and close, the tray, minimize and restore, resize, clamp, a lost monitor, `QT_SCALE_FACTOR` 1, 1.5 and 2, layout switching, and geometry across a restart. A Qt warning or an application error fails the test.
+- CI jobs that run those tests under xvfb on Ubuntu and on the Windows desktop, and upload a `grab()` of each window state. The Qt library install skips package names the Ubuntu release does not have.
+
 ## [0.2.0] - 2026-12-10
 
 ### Fixed
