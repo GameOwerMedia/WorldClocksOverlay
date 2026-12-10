@@ -182,9 +182,9 @@ def test_dragging_clears_snap_and_scroll_scales_the_window(qapp, tmp_path, monke
         window = manager.line_window
         origin_x = window.x()
         origin_y = window.y()
-        window.mousePressEvent(_mouse(QEvent.Type.MouseButtonPress, 4, 4, origin_x + 4, origin_y + 4))
-        window.mouseMoveEvent(_mouse(QEvent.Type.MouseMove, 40, 20, origin_x + 40, origin_y + 20))
-        window.mouseReleaseEvent(_mouse(QEvent.Type.MouseButtonRelease, 40, 20, origin_x + 40, origin_y + 20))
+        window.mousePressEvent(_mouse(QEvent.Type.MouseButtonPress, 30, 24, origin_x + 30, origin_y + 24))
+        window.mouseMoveEvent(_mouse(QEvent.Type.MouseMove, 70, 40, origin_x + 70, origin_y + 40))
+        window.mouseReleaseEvent(_mouse(QEvent.Type.MouseButtonRelease, 70, 40, origin_x + 70, origin_y + 40))
         assert manager.cfg["window"]["snap_bottom_right"] is False
         assert window.x() != origin_x or window.y() != origin_y
 

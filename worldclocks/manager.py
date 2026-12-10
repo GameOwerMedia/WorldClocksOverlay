@@ -389,12 +389,17 @@ class ClockManager:
             self.exit_requested()
 
     def show_all(self) -> None:
+        # The offscreen plugin warns on raise() and does not restack windows.
+        # Always-on-top is the window flag, which does not need raise().
+        restack = QGuiApplication.platformName() != "offscreen"
         if self.line_window is not None:
             self.line_window.show()
-            self.line_window.raise_()
+            if restack:
+                self.line_window.raise_()
         for window in self.detached_windows.values():
             window.show()
-            window.raise_()
+            if restack:
+                window.raise_()
 
     def hide_all(self) -> None:
         if self.line_window is not None:

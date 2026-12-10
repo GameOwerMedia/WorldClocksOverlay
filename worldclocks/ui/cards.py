@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout
 
@@ -61,20 +61,28 @@ class TimeCard(QFrame):
         header = QHBoxLayout()
         header.setContentsMargins(0, 0, 0, 0)
         header.addWidget(self.handle)
-        self.city_label_widget = QLabel(self._city_text())
+        self._full_city = self._city_text()
+        self._full_time = self.current_time_text
+        self._full_meta = ""
+        self.city_label_widget = QLabel(self._full_city)
         self.city_label_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        _allow_shrink(self.city_label_widget)
         header.addWidget(self.city_label_widget, 1)
 
         self.time_label_widget = QLabel(self.current_time_text)
         self.time_label_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        _allow_shrink(self.time_label_widget)
         self.meta_label_widget = QLabel("")
         self.meta_label_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        _allow_shrink(self.meta_label_widget)
         self.meta_label_widget.hide()
 
         self.layout_box.addLayout(header)
         self.layout_box.addWidget(self.time_label_widget)
         self.layout_box.addWidget(self.meta_label_widget)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        floor_width, floor_height = card_floor(scale)
+        self.setMinimumSize(floor_width, floor_height)
         self.apply_theme()
         self.update_fonts()
 
@@ -86,10 +94,32 @@ class TimeCard(QFrame):
         return family if isinstance(family, str) and family.strip() else "Segoe UI"
 
     def _city_text(self) -> str:
-        label = display_label(self.city).upper()
-        if self.display_cfg.get("show_day_night"):
-            return label
-        return label
+        return display_label(self.city).upper()
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802
+        width, height = card_floor(self.scale)
+        return QSize(width, height)
+
+    def _available_text_width(self) -> int:
+        margins = self.layout_box.contentsMargins()
+        available = self.width() - margins.left() - margins.right()
+        if self.handle.isVisible():
+            available -= self.handle.sizeHint().width() + 4
+        return available
+
+    def _elide(self, label: QLabel, text: str) -> None:
+        label.setToolTip(text)
+        available = self._available_text_width()
+        # Before the card is laid out its width is the floor, or still zero. Keep the full
+        # string until there is a real width, then elide only when the text does not fit.
+        if available < 12:
+            label.setText(text)
+            return
+        metrics = QFontMetrics(label.font())
+        if metrics.horizontalAdvance(text) <= available:
+            label.setText(text)
+            return
+        label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideRight, available))
 
     def _fit_font_size(self, text: str, target_height: int, target_width: int, base_size: int, min_size: int) -> int:
         size = max(min_size, base_size)
@@ -115,7 +145,7 @@ class TimeCard(QFrame):
 
         base_city = max(MIN_CITY_FONT_SIZE, int(self.display_cfg.get("font_size_city", 11) * self.scale))
         base_time = max(MIN_TIME_FONT_SIZE, int(self.display_cfg.get("font_size_time", 17) * self.scale))
-        city_text = self.city_label_widget.text() or "CITY"
+        city_text = self._full_city or "CITY"
         city_size = self._fit_font_size(city_text, city_height, content_width, base_city, MIN_CITY_FONT_SIZE)
         time_size = self._fit_font_size(
             sample_time_text(self.display_cfg),
@@ -133,6 +163,10 @@ class TimeCard(QFrame):
         self.time_label_widget.setFont(time_font)
         meta_font = QFont(self.font_family(), max(MIN_CITY_FONT_SIZE, city_size - 1))
         self.meta_label_widget.setFont(meta_font)
+        self._elide(self.city_label_widget, self._full_city)
+        self._elide(self.time_label_widget, self._full_time)
+        if self._full_meta:
+            self._elide(self.meta_label_widget, self._full_meta)
 
     def refresh_time(self) -> None:
         timezone_name = str(self.city.get("timezone", "UTC"))
@@ -140,7 +174,7 @@ class TimeCard(QFrame):
             zone = ZoneInfo(timezone_name)
             now = datetime.now(zone)
             self.current_time_text = format_clock_time(now, self.display_cfg)
-            self.time_label_widget.setText(self.current_time_text)
+            self._full_time = self.current_time_text
             self._apply_city_marker(now)
             self._apply_meta(now, timezone_name)
             self.setToolTip(self._tooltip(now, timezone_name))
@@ -157,7 +191,9 @@ class TimeCard(QFrame):
         label = display_label(self.city).upper()
         if self.display_cfg.get("show_day_night"):
             label = f"{label}  {'☀' if is_daytime(now) else '☾'}"
-        self.city_label_widget.setText(label)
+        self._full_city = label
+        self._elide(self.city_label_widget, label)
+        self._elide(self.time_label_widget, self._full_time)
 
     def _apply_meta(self, now: datetime, timezone_name: str) -> None:
         parts: list[str] = []
@@ -174,9 +210,11 @@ class TimeCard(QFrame):
                 parts.append(notice)
         self.dst_text = notice
         if parts:
-            self.meta_label_widget.setText("  ".join(parts))
+            self._full_meta = "  ".join(parts)
             self.meta_label_widget.show()
+            self._elide(self.meta_label_widget, self._full_meta)
         else:
+            self._full_meta = ""
             self.meta_label_widget.clear()
             self.meta_label_widget.hide()
 
@@ -219,6 +257,17 @@ class TimeCard(QFrame):
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt API
         super().resizeEvent(event)
         self.update_fonts()
+
+
+def card_floor(scale: float) -> tuple[int, int]:
+    """Smallest card that still shows an elided name and a time."""
+    factor = max(0.6, float(scale))
+    return max(64, round(72 * factor)), max(36, round(44 * factor))
+
+
+def _allow_shrink(label: QLabel) -> None:
+    label.setMinimumWidth(0)
+    label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
 
 def measure_card_size(label: str, display_cfg: dict, scale: float) -> tuple[int, int]:
