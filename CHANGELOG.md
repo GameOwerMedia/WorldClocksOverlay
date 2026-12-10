@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - GUI tests for open and close, the tray, minimize and restore, resize, clamp, a lost monitor, `QT_SCALE_FACTOR` 1, 1.5 and 2, layout switching, and geometry across a restart. A Qt warning or an application error fails the test.
-- CI jobs that run those tests under xvfb on Ubuntu and on the Windows desktop, and upload a `grab()` of each window state.
+- CI jobs that run those tests under xvfb on Ubuntu and on the Windows desktop, and upload a `grab()` of each window state. The Qt library install skips package names the Ubuntu release does not have.
 
 ## [0.2.0] - 2026-12-10
 

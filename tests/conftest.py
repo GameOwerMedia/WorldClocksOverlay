@@ -7,6 +7,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # ship that folder, and the runner warning is not an application fault.
 if sys.platform == "win32":
     os.environ.setdefault("QT_QPA_FONTDIR", os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"))
+elif sys.platform == "darwin":
+    for _font_dir in ("/System/Library/Fonts/Supplemental", "/System/Library/Fonts", "/Library/Fonts"):
+        if os.path.isdir(_font_dir):
+            os.environ.setdefault("QT_QPA_FONTDIR", _font_dir)
+            break
 
 import pytest
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
@@ -25,6 +30,10 @@ def _fail_on_qt_warnings_and_log_errors(request):
     def handler(mode, _context, message):
         text = str(message)
         if "This plugin does not support" in text:
+            return
+        # Offscreen macOS names Qt's generic family even when the app does not.
+        # A warning for any other missing family, including Segoe UI, still fails.
+        if "Populating font family aliases" in text and '"Sans Serif"' in text:
             return
         if mode in {QtMsgType.QtWarningMsg, QtMsgType.QtCriticalMsg, QtMsgType.QtFatalMsg}:
             warnings.append(text)

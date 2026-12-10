@@ -135,7 +135,8 @@ Figure 3. Separate clock from the same script and the same UTC session. The `+1h
 ## Limitations and threat model
 
 - Windows is the only system with batch files, a Run-key autostart, a global shortcut, and a windowed executable. `python app.py` is plain PySide6. The matrix tests Ubuntu and macOS with the offscreen platform. The GUI jobs use xvfb and the Windows desktop, still with one screen. A removed monitor is simulated by moving a window off that screen and running the same clamp the `screenRemoved` handler uses.
-- Maximize is ignored. The overlay keeps the size you set. `QT_SCALE_FACTOR` values 1, 1.5, and 2 are checked in a short offscreen process. The Windows desktop job does not change the runner's DPI.
+- Maximize is ignored. The overlay keeps the size you set. `QT_SCALE_FACTOR` values 1, 1.5, and 2 are checked by launching the clock window in a short offscreen process. The Windows desktop job does not change the runner's DPI.
+- On macOS with the offscreen plugin, Qt may log that its generic family `Sans Serif` is missing. The tests do not fail on that one line. A warning for any other missing family still fails.
 - Click-through is refused when Qt reports that no tray is available, so the windows cannot become unclickable with no remaining control.
 - A damaged `config.json` is replaced after a copy is saved beside it. The program does not try to repair partial JSON.
 - The log file `worldclocks.log` grows until it passes 512 KiB, then the oldest half is dropped. It can contain exception text and file paths.

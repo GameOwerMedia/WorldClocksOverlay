@@ -135,7 +135,8 @@ Rysunek 3. Osobny zegar z tego samego skryptu i tej samej sesji UTC. Linia `+1h`
 ## Ograniczenia i model zagrożeń
 
 - Tylko Windows ma pliki wsadowe, autostart przez klucz Run, globalny skrót i plik wykonywalny bez konsoli. `python app.py` to zwykły PySide6. Macierz testuje Ubuntu i macOS z platformą offscreen. Zadania GUI używają xvfb i pulpitu Windows, nadal z jednym ekranem. Odłączony monitor jest symulowany przesunięciem okna poza ten ekran i tym samym dociągnięciem, którego używa obsługa `screenRemoved`.
-- Maksymalizacja jest ignorowana. Nakładka zostaje w ustawionym rozmiarze. Wartości `QT_SCALE_FACTOR` 1, 1.5 i 2 są sprawdzane w krótkim procesie offscreen. Zadanie pulpitu Windows nie zmienia DPI runnera.
+- Maksymalizacja jest ignorowana. Nakładka zostaje w ustawionym rozmiarze. Wartości `QT_SCALE_FACTOR` 1, 1.5 i 2 są sprawdzane przez uruchomienie okna zegara w krótkim procesie offscreen. Zadanie pulpitu Windows nie zmienia DPI runnera.
+- Na macOS z wtyczką offscreen Qt może zapisać, że brakuje ogólnej rodziny `Sans Serif`. Testy nie kończą się błędem na tej jednej linii. Ostrzeżenie o każdej innej brakującej rodzinie nadal jest błędem.
 - Click-through jest odmawiany, gdy Qt zgłasza brak zasobnika, żeby okna nie stały się nieklikalne bez sterowania.
 - Uszkodzony `config.json` jest zastępowany po zapisaniu kopii obok. Program nie próbuje sklejać niepełnego JSON-a.
 - Plik `worldclocks.log` rośnie do 512 KiB, potem odpada starsza połowa. Może zawierać tekst wyjątku i ścieżki plików.
